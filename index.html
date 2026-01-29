@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Prototipo — Simulador de Decisiones Bancarias</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#0f1a2e;
+      --panel2:#101f36;
+      --text:#e8eefc;
+      --muted:#9db0d3;
+      --line:#223458;
+      --good:#22c55e;
+      --warn:#f59e0b;
+      --bad:#ef4444;
+      --info:#3b82f6;
+      --chip:#142447;
+      --shadow: 0 10px 30px rgba(0,0,0,.35);
+      --radius: 14px;
+      --radius2: 10px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: ui-sans-serif, system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:var(--sans);
+      background: radial-gradient(1200px 600px at 20% 0%, #172a52 0%, transparent 60%),
+                  radial-gradient(900px 600px at 85% 10%, #173d6a 0%, transparent 55%),
+                  var(--bg);
+      color:var(--text);
+    }
+    a{color:inherit}
+    .wrap{
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 18px;
+    }
+    .topbar{
+      display:flex;
+      gap:12px;
+      align-items:center;
+      justify-content:space-between;
+      padding: 14px 16px;
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+    }
+    .brand{
+      display:flex; align-items:center; gap:12px;
+    }
+    .logo{
+      width:38px;height:38px;border-radius:12px;
+      background: linear-gradient(135deg, #60a5fa, #22c55e);
+      display:grid; place-items:center;
+      font-weight:800;
+      color:#081023;
+    }
+    .title{
+      line-height:1.1;
+    }
+    .title h1{margin:0;font-size:16px; letter-spacing:.2px}
+    .title p{margin:2px 0 0; color:var(--muted); font-size:12px}
+    .pillrow{display:flex; gap:8px; flex-wrap:wrap; justify-content:flex-end}
+    .pill{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(16,31,54,.75);
+      padding:8px 10px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: var(--muted);
+      display:flex; gap:8px; align-items:center;
+    }
+    .dot{width:8px;height:8px;border-radius:99px;background:var(--warn)}
+    .dot.running{background:var(--good)}
+    .grid{
+      margin-top:14px;
+      display:grid;
+      grid-template-columns: 1.45fr .95fr;
+      gap:14px;
+    }
+    @media (max-width: 980px){
+      .grid{grid-template-columns: 1fr; }
+    }
+    .card{
+      background: linear-gradient(180deg, rgba(255,255,255,.05), rgba(255,255,255,.02));
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .cardHeader{
+      display:flex; align-items:center; justify-content:space-between;
+      padding: 12px 14px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      background: rgba(0,0,0,.10);
+    }
+    .cardHeader h2{
+      margin:0; font-size:14px; letter-spacing:.2px;
+    }
+    .cardHeader small{color:var(--muted)}
+    .cardBody{padding: 12px 14px}
+    .controls{
+      display:flex; flex-wrap:wrap; gap:10px; align-items:center;
+    }
+    .btn{
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(20,36,71,.9);
+      color: var(--text);
+      padding: 10px 12px;
+      border-radius: 12px;
+      cursor:pointer;
+      font-weight:700;
+      font-size: 12px;
+      display:flex; gap:8px; align-items:center;
+      transition: .12s transform, .12s opacity, .12s background;
+      user-select:none;
+    }
+    .btn:hover{transform: translateY(-1px)}
+    .btn.primary{background: linear-gradient(135deg, rgba(59,130,246,.9), rgba(34,197,94,.55)); border-color: rgba(255,255,255,.16)}
+    .btn.danger{background: rgba(239,68,68,.18); border-color: rgba(239,68,68,.35)}
+    .btn.ghost{background: rgba(255,255,255,.03)}
+    .btn[disabled]{opacity:.45; cursor:not-allowed; transform:none}
+    .split{
+      display:grid;
+      grid-template-columns: 1fr 340px;
+      gap: 12px;
+      align-items:start;
+    }
+    @media (max-width: 980px){
+      .split{grid-template-columns: 1fr; }
+    }
+    .tabs{
+      display:flex; gap:8px; flex-wrap:wrap;
+      padding: 6px;
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      background: rgba(16,31,54,.55);
+    }
+    .tab{
+      padding: 8px 10px;
+      border-radius: 12px;
+      cursor:pointer;
+      color: var(--muted);
+      border:1px solid transparent;
+      font-weight:700;
+      font-size: 12px;
+      user-select:none;
+    }
+    .tab.active{
+      color: var(--text);
+      border-color: rgba(255,255,255,.12);
+      background: rgba(255,255,255,.06);
+    }
+    table{
+      width:100%;
+      border-collapse: separate;
+      border-spacing:0;
+      overflow:hidden;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(16,31,54,.35);
+    }
+    thead th{
+      position:sticky; top:0;
+      background: rgba(8,16,35,.75);
+      color: var(--muted);
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      padding: 10px 10px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+    }
+    tbody td{
+      padding: 10px 10px;
+      border-bottom:1px solid rgba(255,255,255,.06);
+      font-size: 12px;
+    }
+    tbody tr:hover td{background: rgba(255,255,255,.03)}
+    td.num{font-family: var(--mono); text-align:right}
+    .badge{
+      font-family: var(--mono);
+      font-size: 11px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      border:1px solid rgba(255,255,255,.12);
+      background: rgba(255,255,255,.04);
+      color: var(--muted);
+      display:inline-flex; gap:6px; align-items:center;
+    }
+    .badge.good{border-color: rgba(34,197,94,.35); color:#a7f3d0; background: rgba(34,197,94,.10)}
+    .badge.warn{border-color: rgba(245,158,11,.35); color:#fde68a; background: rgba(245,158,11,.10)}
+    .badge.bad{border-color: rgba(239,68,68,.35); color:#fecaca; background: rgba(239,68,68,.10)}
+    .side{
+      display:flex; flex-direction:column; gap:10px;
+    }
+    .panel{
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      background: rgba(16,31,54,.35);
+      overflow:hidden;
+    }
+    .panel .ph{
+      padding: 10px 12px;
+      border-bottom:1px solid rgba(255,255,255,.08);
+      background: rgba(0,0,0,.10);
+      display:flex; justify-content:space-between; align-items:center;
+    }
+    .panel .ph b{font-size:12px}
+    .panel .ph span{color:var(--muted); font-size:12px}
+    .panel .pb{padding: 10px 12px}
+    .list{display:flex; flex-direction:column; gap:8px}
+    .item{
+      display:grid;
+      grid-template-columns: 34px 1fr auto;
+      gap:10px;
+      padding: 10px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+      align-items:center;
+    }
+    .avatar{
+      width:34px;height:34px;border-radius:12px;
+      background: linear-gradient(135deg, rgba(59,130,246,.85), rgba(245,158,11,.6));
+      display:grid;place-items:center;font-weight:800;color:#091127;
+    }
+    .item .meta{color:var(--muted); font-size:11px}
+    .item .right{font-family: var(--mono); font-size:11px; color: var(--muted)}
+    .kpiRow{
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+      margin-top:10px;
+    }
+    @media (max-width: 980px){ .kpiRow{grid-template-columns: repeat(2,1fr)} }
+    .kpi{
+      padding: 10px;
+      border-radius: 14px;
+      border:1px solid rgba(255,255,255,.08);
+      background: rgba(16,31,54,.35);
+    }
+    .kpi .k{color:var(--muted); font-size:11px}
+    .kpi .v{margin-top:6px; font-family:var(--mono); font-size:18px; font-weight:800}
+    .kpi .s{margin-top:4px; font-size:11px; color:var(--muted)}
+    .hr{height:1px;background:rgba(255,255,255,.08); margin: 12px 0}
+
+    /* “Mobile” participant preview */
+    .phoneWrap{
+      display:grid;
+      grid-template-columns: 1fr 1fr;
+      gap:14px;
+    }
+    @media (max-width: 980px){ .phoneWrap{grid-template-columns:1fr} }
+    .phone{
+      border-radius: 26px;
+      border: 10px solid rgba(255,255,255,.08);
+      background: linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,.02));
+      box-shadow: var(--shadow);
+      overflow:hidden;
+    }
+    .phone .bar{
+      padding: 10px 12px;
+      background: rgba(0,0,0,.14);
+      border-bottom: 1px solid rgba(255,255,255,.08);
+      display:flex; justify-content:space-between; align-items:center;
+      font-size:12px;
+    }
+    .phone .bar .teamChip{
+      padding: 6px 10px;
+      border-radius: 999px;
+      background: rgba(34,197,94,.12);
+      border:1px solid rgba(34,197,94,.30);
+      color:#bbf7d0;
+      font-weight:800;
+      font-size:12px;
+    }
+    .form{
+      padding: 12px;
+      display:flex;
+      flex-direction:column;
+      gap:10px;
+    }
+    .field{
+      display:flex; flex-direction:column; gap:6px;
+    }
+    label{font-size:11px; color:var(--muted)}
+    input, select, textarea{
+      background: rgba(8,16,35,.55);
+      border:1px solid rgba(255,255,255,.10);
+      color: var(--text);
+      padding: 10px 10px;
+      border-radius: 12px;
+      outline:none;
+      font-size: 12px;
+    }
+    textarea{min-height:74px; resize: vertical}
+    .hint{font-size:11px; color: var(--muted)}
+    .row{display:grid; grid-template-columns: 1fr 1fr; gap:10px}
+    .row3{display:grid; grid-template-columns: 1fr 1fr 1fr; gap:10px}
+    @media (max-width: 520px){
+      .row,.row3{grid-template-columns:1fr}
+    }
+    .toast{
+      position:fixed; bottom:14px; left:14px; right:14px;
+      max-width: 880px; margin:0 auto;
+      padding: 10px 12px;
+      border-radius: 12px;
+      border:1px solid rgba(255,255,255,.10);
+      background: rgba(15,26,46,.88);
+      box-shadow: var(--shadow);
+      display:none;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .toast.show{display:block}
+    .mini{
+      font-size:11px;
+      color: var(--muted);
+    }
+    .mono{font-family: var(--mono)}
+    .flex{display:flex; gap:10px; align-items:center; flex-wrap:wrap}
+    .sp{justify-content:space-between}
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+    <div class="topbar">
+      <div class="brand">
+        <div class="logo">SB</div>
+        <div class="title">
+          <h1>Simulador de Decisiones Bancarias — Prototipo usable</h1>
+          <p>Instructor + Participantes (PWA) · Tiempo real local · Cortes / Ranking / Bitácora</p>
+        </div>
+      </div>
+      <div class="pillrow">
+        <div class="pill"><span class="dot" id="statusDot"></span><span id="statusText">Detenido</span></div>
+        <div class="pill">Corte: <b class="mono" id="cutNum">0</b></div>
+        <div class="pill">Subperiodos por corte: <b class="mono" id="subperiods">12</b></div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <!-- Instructor Console -->
+      <div class="card">
+        <div class="cardHeader">
+          <div>
+            <h2>Instructor Console</h2>
+            <small>Control del simulador, tablero comparativo, export</small>
+          </div>
+          <div class="controls">
+            <button class="btn primary" id="btnStart">▶ START</button>
+            <button class="btn danger" id="btnStop" disabled>⏹ STOP (Corte)</button>
+            <button class="btn ghost" id="btnReset">↻ Reiniciar</button>
+            <button class="btn" id="btnExport">⬇ Exportar CSV</button>
+          </div>
+        </div>
+
+        <div class="cardBody">
+          <div class="flex sp">
+            <div class="tabs" id="tabs">
+              <div class="tab active" data-tab="er">Estado de Resultados</div>
+              <div class="tab" data-tab="fe">Flujo de Efectivo</div>
+              <div class="tab" data-tab="risk">Indicadores de Riesgo</div>
+              <div class="tab" data-tab="ap">Activos y Pasivos</div>
+            </div>
+            <div class="flex">
+              <span class="badge" title="Simulación simplificada (mock) para prototipo">MODELO: <b>DEMO</b></span>
+              <span class="badge good" id="leaderBadge">Líder: —</span>
+            </div>
+          </div>
+
+          <div class="kpiRow">
+            <div class="kpi">
+              <div class="k">Usuarios (simulado)</div>
+              <div class="v" id="kpiUsers">—</div>
+              <div class="s">Abre varias pestañas para “+usuarios”.</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Decisiones registradas</div>
+              <div class="v" id="kpiDecisions">0</div>
+              <div class="s">Máx 3 por línea / equipo.</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Conflictos detectados</div>
+              <div class="v" id="kpiConflicts">0</div>
+              <div class="s">Se conserva bitácora.</div>
+            </div>
+            <div class="kpi">
+              <div class="k">Tiempo real</div>
+              <div class="v" id="kpiRT">OK</div>
+              <div class="s">BroadcastChannel local.</div>
+            </div>
+          </div>
+
+          <div class="hr"></div>
+
+          <div class="split">
+            <div>
+              <table id="resultsTable">
+                <thead>
+                  <tr>
+                    <th>Variable</th>
+                    <th>Azul</th>
+                    <th>Rojo</th>
+                    <th>Verde</th>
+                    <th>Amarillo</th>
+                    <th>Morado</th>
+                    <th>Ranking</th>
+                  </tr>
+                </thead>
+                <tbody id="resultsBody"></tbody>
+              </table>
+              <div class="mini" style="margin-top:8px">
+                Nota: los números son “mock” pero el flujo es real: decisiones → corte → resultados comparativos + ranking.
+              </div>
+            </div>
+
+            <div class="side">
+              <div class="panel">
+                <div class="ph">
+                  <b>Bitácora de decisiones</b>
+                  <span id="logCount">0</span>
+                </div>
+                <div class="pb">
+                  <div class="list" id="logList"></div>
+                </div>
+              </div>
+
+              <div class="panel">
+                <div class="ph">
+                  <b>Conflictos</b>
+                  <span id="confCount">0</span>
+                </div>
+                <div class="pb">
+                  <div class="list" id="confList"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+        </div>
+      </div>
+
+      <!-- Participants (PWA) -->
+      <div class="card">
+        <div class="cardHeader">
+          <div>
+            <h2>Participant App (PWA) — Prototipo</h2>
+            <small>Login + decisiones por línea terminal + explicación</small>
+          </div>
+        </div>
+        <div class="cardBody">
+          <div class="phoneWrap">
+            <!-- Login -->
+            <div class="phone">
+              <div class="bar">
+                <b>Ingreso</b>
+                <span class="badge">Evento: <b>Demo</b></span>
+              </div>
+              <div class="form">
+                <div class="field">
+                  <label>Equipo</label>
+                  <select id="pTeam">
+                    <option>Azul</option>
+                    <option>Rojo</option>
+                    <option>Verde</option>
+                    <option>Amarillo</option>
+                    <option>Morado</option>
+                  </select>
+                </div>
+                <div class="field">
+                  <label>Nombre del miembro</label>
+                  <input id="pName" placeholder="Ej: Carolina" />
+                </div>
+                <div class="field">
+                  <label>Palabra clave (demo)</label>
+                  <input id="pKey" placeholder="demo" />
+                  <div class="hint">En este prototipo la clave válida es: <b>demo</b></div>
+                </div>
+                <button class="btn primary" id="btnLogin">Iniciar sesión</button>
+                <div class="hint">Tip: abre otra pestaña para simular otro usuario en otro equipo.</div>
+              </div>
+            </div>
+
+            <!-- Decision Screen -->
+            <div class="phone" id="phoneApp" style="display:none">
+              <div class="bar">
+                <div class="teamChip" id="teamChip">Equipo</div>
+                <span class="badge">Corte: <b class="mono" id="pCut">0</b></span>
+              </div>
+              <div class="form">
+                <div class="field">
+                  <label>Línea terminal</label>
+                  <select id="pLine"></select>
+                  <div class="hint">Solo líneas terminales (hojas). Máx 3 decisiones por línea.</div>
+                </div>
+
+                <div class="row">
+                  <div class="field">
+                    <label>Slot (1..3)</label>
+                    <select id="pSlot">
+                      <option value="1">1</option>
+                      <option value="2">2</option>
+                      <option value="3">3</option>
+                    </select>
+                  </div>
+                  <div class="field">
+                    <label>Tipo de decisión</label>
+                    <select id="pType">
+                      <option value="organico">Aumento orgánico</option>
+                      <option value="capitalizado">Aumento capitalizado</option>
+                      <option value="migracion">Migración hacia</option>
+                      <option value="desmonte">Desmonte</option>
+                      <option value="op_up">Operativa: incremento</option>
+                      <option value="op_down">Operativa: disminución</option>
+                      <option value="op_keep">Operativa: mantener</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div class="row">
+                  <div class="field">
+                    <label>Valor</label>
+                    <input id="pValue" placeholder="Ej: 100000" inputmode="numeric" />
+                    <div class="hint">En el modelo demo: valor impacta rentabilidad/riesgo.</div>
+                  </div>
+                  <div class="field" id="destWrap" style="display:none">
+                    <label>Destino (solo migración)</label>
+                    <select id="pDest"></select>
+                  </div>
+                </div>
+
+                <div class="field">
+                  <label>Explicación (1 por decisión)</label>
+                  <textarea id="pNote" placeholder="Breve justificación…"></textarea>
+                </div>
+
+                <div class="row">
+                  <button class="btn primary" id="btnSend">Enviar decisión</button>
+                  <button class="btn ghost" id="btnLogout">Salir</button>
+                </div>
+
+                <div class="panel">
+                  <div class="ph">
+                    <b>Bitácora (mi equipo)</b>
+                    <span id="pLogCount">0</span>
+                  </div>
+                  <div class="pb">
+                    <div class="list" id="pLogList"></div>
+                  </div>
+                </div>
+
+                <div class="panel">
+                  <div class="ph">
+                    <b>Conflictos (mi equipo)</b>
+                    <span id="pConfCount">0</span>
+                  </div>
+                  <div class="pb">
+                    <div class="list" id="pConfList"></div>
+                  </div>
+                </div>
+
+              </div>
+            </div>
+
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(() => {
+  // ===== Utilities =====
+  const $ = (id) => document.getElementById(id);
+  const fmtMoney = (n) => {
+    const sign = n < 0 ? "-" : "";
+    n = Math.abs(n);
+    return sign + "$ " + n.toLocaleString("en-US", {maximumFractionDigits:0});
+  };
+  const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+  const now = () => new Date().toISOString();
+
+  function toast(msg){
+    const t = $("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => t.classList.remove("show"), 2200);
+  }
+
+  // ===== State (persist in localStorage) =====
+  const KEY = "sb_demo_state_v1";
+  const DEFAULT = {
+    meta: {
+      eventName: "Demo",
+      running: false,
+      cut: 0,
+      subperiodsPerCut: 12
+    },
+    teams: ["Azul","Rojo","Verde","Amarillo","Morado"],
+    // terminal lines (demo)
+    lines: [
+      {id:"L1", name:"Cartera Crédito (Terminal)"},
+      {id:"L2", name:"Captaciones (Terminal)"},
+      {id:"L3", name:"Canales Digitales (Terminal)"},
+      {id:"L4", name:"Operación Sucursales (Terminal)"},
+      {id:"L5", name:"Capital Regulatorio (Terminal)"}
+    ],
+    // decisions indexed by team -> lineId -> slot
+    decisions: {},   // {team:{lineId:{slot: decision}}}
+    // append-only logs
+    log: [],         // [{ts, team, member, lineId, slot, type, value, destId?, note, action}]
+    conflicts: [],   // append-only conflict events
+    // results per team
+    results: {}      // {team: {er:{}, fe:{}, risk:{}, ap:{}, score:number}}
+  };
+
+  function load(){
+    try{
+      const raw = localStorage.getItem(KEY);
+      if(!raw) return structuredClone(DEFAULT);
+      const st = JSON.parse(raw);
+      // minimal migration
+      return {...structuredClone(DEFAULT), ...st,
+        meta: {...structuredClone(DEFAULT.meta), ...(st.meta||{})}
+      };
+    }catch(e){
+      console.warn(e);
+      return structuredClone(DEFAULT);
+    }
+  }
+  function save(){
+    localStorage.setItem(KEY, JSON.stringify(state));
+  }
+
+  let state = load();
+
+  // ===== Realtime (local tabs) =====
+  const bc = ("BroadcastChannel" in window) ? new BroadcastChannel("sb_demo_channel") : null;
+  const myClientId = Math.random().toString(16).slice(2);
+
+  function broadcast(type, payload){
+    if(!bc) return;
+    bc.postMessage({type, payload, from: myClientId, ts: now()});
+  }
+  if(bc){
+    bc.onmessage = (ev) => {
+      const m = ev.data;
+      if(!m || m.from === myClientId) return;
+      if(m.type === "STATE"){
+        state = m.payload;
+        save();
+        renderAll();
+      }
+    };
+  }
+
+  // naive "presence" counter
+  const PRESENCE_KEY = "sb_demo_presence";
+  function presencePing(){
+    const raw = localStorage.getItem(PRESENCE_KEY);
+    const map = raw ? JSON.parse(raw) : {};
+    map[myClientId] = Date.now();
+    // cleanup
+    for(const [k,v] of Object.entries(map)){
+      if(Date.now() - v > 6000) delete map[k];
+    }
+    localStorage.setItem(PRESENCE_KEY, JSON.stringify(map));
+    $("kpiUsers").textContent = Object.keys(map).length;
+  }
+  setInterval(presencePing, 1000);
+  presencePing();
+
+  // ===== Demo “model” =====
+  // We compute results based on:
+  // - baseline per team: random but stable per cut seed
+  // - decisions: affect profitability, risk, assets in simplistic way
+  function computeResults(){
+    const res = {};
+    const cut = state.meta.cut;
+
+    for(const team of state.teams){
+      const seed = hash(team + "|cut:" + cut);
+      const baseIncome = 8_000_000 + (seed % 7_000_000);
+      const baseCosts  = 3_500_000 + (seed % 2_500_000);
+      let income = baseIncome;
+      let costs = baseCosts;
+      let risk = 0.22 + ((seed % 30) / 100); // 0.22..0.51
+      let assets = 30_000_000 + (seed % 20_000_000);
+      let cash = 4_000_000 + (seed % 3_000_000);
+
+      const tDec = (((state.decisions||{})[team]) || {});
+      let decisionsCount = 0;
+
+      for(const [lineId, slots] of Object.entries(tDec)){
+        for(const [slot, d] of Object.entries(slots || {})){
+          if(!d) continue;
+          decisionsCount++;
+          const v = Number(d.value || 0);
+          const mag = clamp(Math.abs(v) / 200_000, 0, 20); // scale
+
+          // rough impacts
+          switch(d.type){
+            case "organico":
+              income += v * 0.28;
+              costs += mag * 12_000;
+              assets += v * 0.35;
+              risk += mag * 0.002;
+              break;
+            case "capitalizado":
+              assets += v * 0.70;
+              costs += mag * 22_000;
+              income += v * 0.08;
+              risk += mag * 0.001;
+              break;
+            case "migracion":
+              // migration reduces risk slightly but costs some friction
+              costs += mag * 28_000;
+              income += v * 0.10;
+              risk -= mag * 0.003;
+              break;
+            case "desmonte":
+              income -= Math.abs(v) * 0.10;
+              costs -= mag * 18_000;
+              assets -= Math.abs(v) * 0.55;
+              risk += mag * 0.001;
+              cash += Math.abs(v) * 0.20;
+              break;
+            case "op_up":
+              costs += mag * 35_000;
+              income += mag * 60_000;
+              risk -= mag * 0.001;
+              break;
+            case "op_down":
+              costs -= mag * 35_000;
+              income -= mag * 18_000;
+              risk += mag * 0.001;
+              break;
+            case "op_keep":
+              // no-op
+              break;
+          }
+        }
+      }
+
+      risk = clamp(risk, 0.08, 0.95);
+      const net = income - costs;
+      const roe = clamp((net / Math.max(assets * 0.12, 1)) * 100, -20, 60);
+
+      // score: higher net, lower risk
+      const score = (net / 1_000_000) * 6 + (roe * 1.2) - (risk * 40);
+
+      res[team] = {
+        er: {
+          "Ingresos": income,
+          "Costos de operación": costs,
+          "Utilidad neta": net,
+          "ROE (%)": roe
+        },
+        fe: {
+          "Caja inicial": cash,
+          "Flujo neto (sim.)": net * 0.38,
+          "Caja final": cash + net * 0.38
+        },
+        risk: {
+          "Riesgo (0..1)": risk,
+          "Incumplimiento esperado": assets * risk * 0.014,
+          "Cobertura": clamp(1.5 - risk, 0.2, 1.6)
+        },
+        ap: {
+          "Activos": assets,
+          "Pasivos (sim.)": assets * 0.82,
+          "Capital (sim.)": assets * 0.18
+        },
+        score
+      };
+    }
+
+    state.results = res;
+    save();
+  }
+
+  function hash(s){
+    let h = 2166136261;
+    for(let i=0;i<s.length;i++){
+      h ^= s.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    return (h >>> 0);
+  }
+
+  // ===== Conflicts =====
+  function detectConflicts(team, lineId, slot, incoming){
+    // conflict if slot exists with different type or value
+    const tDec = (state.decisions[team] || {});
+    const slots = (tDec[lineId] || {});
+    const existing = slots[String(slot)];
+    if(!existing) return null;
+
+    const a = JSON.stringify({type: existing.type, value: String(existing.value||""), destId: existing.destId||""});
+    const b = JSON.stringify({type: incoming.type, value: String(incoming.value||""), destId: incoming.destId||""});
+    if(a !== b){
+      return {
+        reason: "Conflicto: misma línea + mismo slot con valores diferentes",
+        existing, incoming
+      };
+    }
+    return null;
+  }
+
+  // ===== UI state =====
+  let activeTab = "er";
+  let participant = null; // {team, name}
+
+  // ===== Rendering =====
+  function renderHeader(){
+    $("statusText").textContent = state.meta.running ? "Corriendo" : "Detenido";
+    $("statusDot").classList.toggle("running", state.meta.running);
+    $("cutNum").textContent = state.meta.cut;
+    $("subperiods").textContent = state.meta.subperiodsPerCut;
+    $("btnStart").disabled = state.meta.running;
+    $("btnStop").disabled = !state.meta.running;
+    if(participant){
+      $("pCut").textContent = state.meta.cut;
+    }
+  }
+
+  function tabRows(tabKey){
+    // variables per tab
+    const order = {
+      er: ["Ingresos","Costos de operación","Utilidad neta","ROE (%)"],
+      fe: ["Caja inicial","Flujo neto (sim.)","Caja final"],
+      risk: ["Riesgo (0..1)","Incumplimiento esperado","Cobertura"],
+      ap: ["Activos","Pasivos (sim.)","Capital (sim.)"]
+    };
+    return order[tabKey] || [];
+  }
+
+  function leaderAndRanks(){
+    const teams = state.teams.slice();
+    const scores = teams.map(t => ({t, s: (state.results[t]?.score ?? -9999)}));
+    scores.sort((a,b)=> b.s - a.s);
+    const rankMap = {};
+    scores.forEach((x, idx)=> rankMap[x.t] = idx+1);
+    const leader = scores[0]?.t || "—";
+    return {leader, rankMap};
+  }
+
+  function renderTable(){
+    if(!state.results || Object.keys(state.results).length === 0){
+      computeResults(); // initial demo
+    }
+
+    const rows = tabRows(activeTab);
+    const {leader, rankMap} = leaderAndRanks();
+    $("leaderBadge").textContent = "Líder: " + leader;
+
+    const tbody = $("resultsBody");
+    tbody.innerHTML = "";
+
+    for(const r of rows){
+      const tr = document.createElement("tr");
+      const td0 = document.createElement("td");
+      td0.textContent = r;
+      tr.appendChild(td0);
+
+      for(const team of state.teams){
+        const v = state.results[team]?.[activeTab]?.[r];
+        const td = document.createElement("td");
+        td.className = "num";
+        if(r.includes("(0..1)")){
+          td.textContent = (Number(v)||0).toFixed(3);
+        } else if(r.includes("(%)")){
+          td.textContent = (Number(v)||0).toFixed(1);
+        } else {
+          td.textContent = fmtMoney(Math.round(Number(v)||0));
+        }
+        tr.appendChild(td);
+      }
+
+      const tdRank = document.createElement("td");
+      tdRank.className = "num";
+      tdRank.textContent = "—";
+      tr.appendChild(tdRank);
+      tbody.appendChild(tr);
+    }
+
+    // footer-ish row with ranks (simple)
+    const trR = document.createElement("tr");
+    const tdL = document.createElement("td");
+    tdL.innerHTML = "<b>Ranking (score demo)</b>";
+    trR.appendChild(tdL);
+    for(const team of state.teams){
+      const td = document.createElement("td");
+      const rank = rankMap[team] || 0;
+      td.className = "num";
+      const cls = rank === 1 ? "good" : (rank <= 3 ? "warn" : "bad");
+      td.innerHTML = `<span class="badge ${cls}">#${rank}</span>`;
+      trR.appendChild(td);
+    }
+    const tdEnd = document.createElement("td");
+    tdEnd.className = "num";
+    tdEnd.textContent = "";
+    trR.appendChild(tdEnd);
+    tbody.appendChild(trR);
+  }
+
+  function renderLogs(){
+    const log = state.log.slice(-8).reverse();
+    $("logCount").textContent = state.log.length;
+
+    const el = $("logList");
+    el.innerHTML = "";
+    for(const x of log){
+      const div = document.createElement("div");
+      div.className = "item";
+      const initials = (x.member||"?").slice(0,1).toUpperCase();
+      div.innerHTML = `
+        <div class="avatar">${initials}</div>
+        <div>
+          <div><b>${x.team}</b> · <span class="mono">${x.lineName}</span> · slot <b>${x.slot}</b></div>
+          <div class="meta">${x.member} — ${labelType(x.type)} · ${fmtShort(x.value)} · ${new Date(x.ts).toLocaleTimeString()}</div>
+        </div>
+        <div class="right">${x.action}</div>
+      `;
+      el.appendChild(div);
+    }
+  }
+
+  function renderConflicts(){
+    const conf = state.conflicts.slice(-8).reverse();
+    $("confCount").textContent = state.conflicts.length;
+    $("kpiConflicts").textContent = state.conflicts.length;
+
+    const el = $("confList");
+    el.innerHTML = "";
+    for(const c of conf){
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = `
+        <div class="avatar" style="background: linear-gradient(135deg, rgba(239,68,68,.85), rgba(245,158,11,.6));">!</div>
+        <div>
+          <div><b>${c.team}</b> · <span class="mono">${c.lineName}</span> · slot <b>${c.slot}</b></div>
+          <div class="meta">${c.reason} — ${new Date(c.ts).toLocaleTimeString()}</div>
+        </div>
+        <div class="right">CONFLICT</div>
+      `;
+      el.appendChild(div);
+    }
+  }
+
+  function renderKPIs(){
+    let decisionsCount = 0;
+    for(const team of state.teams){
+      const tDec = state.decisions[team] || {};
+      for(const lineId of Object.keys(tDec)){
+        for(const slot of Object.keys(tDec[lineId]||{})){
+          if(tDec[lineId][slot]) decisionsCount++;
+        }
+      }
+    }
+    $("kpiDecisions").textContent = decisionsCount;
+    $("kpiRT").textContent = (bc ? "OK" : "N/A");
+  }
+
+  function renderParticipant(){
+    if(!participant){
+      $("phoneApp").style.display = "none";
+      return;
+    }
+    $("phoneApp").style.display = "block";
+    $("teamChip").textContent = "Equipo " + participant.team;
+    $("pCut").textContent = state.meta.cut;
+
+    // fill lines
+    const lineSel = $("pLine");
+    const destSel = $("pDest");
+    lineSel.innerHTML = "";
+    destSel.innerHTML = "";
+    for(const l of state.lines){
+      const o = document.createElement("option");
+      o.value = l.id;
+      o.textContent = l.name;
+      lineSel.appendChild(o);
+
+      const o2 = document.createElement("option");
+      o2.value = l.id;
+      o2.textContent = l.name;
+      destSel.appendChild(o2);
+    }
+
+    renderParticipantLogs();
+  }
+
+  function renderParticipantLogs(){
+    const team = participant?.team;
+    if(!team) return;
+
+    const pLog = state.log.filter(x => x.team === team).slice(-6).reverse();
+    $("pLogCount").textContent = pLog.length;
+    const el = $("pLogList");
+    el.innerHTML = "";
+    for(const x of pLog){
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = `
+        <div class="avatar">${(x.member||"?").slice(0,1).toUpperCase()}</div>
+        <div>
+          <div><b>${x.member}</b> · <span class="mono">${x.lineName}</span> · slot <b>${x.slot}</b></div>
+          <div class="meta">${labelType(x.type)} · ${fmtShort(x.value)} · ${new Date(x.ts).toLocaleTimeString()}</div>
+        </div>
+        <div class="right">${x.action}</div>
+      `;
+      el.appendChild(div);
+    }
+
+    const pConf = state.conflicts.filter(c => c.team === team).slice(-6).reverse();
+    $("pConfCount").textContent = pConf.length;
+    const ec = $("pConfList");
+    ec.innerHTML = "";
+    for(const c of pConf){
+      const div = document.createElement("div");
+      div.className = "item";
+      div.innerHTML = `
+        <div class="avatar" style="background: linear-gradient(135deg, rgba(239,68,68,.85), rgba(245,158,11,.6));">!</div>
+        <div>
+          <div><b>${c.reason}</b></div>
+          <div class="meta"><span class="mono">${c.lineName}</span> · slot ${c.slot} · ${new Date(c.ts).toLocaleTimeString()}</div>
+        </div>
+        <div class="right">!</div>
+      `;
+      ec.appendChild(div);
+    }
+  }
+
+  function renderAll(){
+    renderHeader();
+    renderKPIs();
+    renderTable();
+    renderLogs();
+    renderConflicts();
+    renderParticipant();
+  }
+
+  function labelType(t){
+    const map = {
+      organico:"Aumento orgánico",
+      capitalizado:"Aumento capitalizado",
+      migracion:"Migración hacia",
+      desmonte:"Desmonte",
+      op_up:"Operativa: incremento",
+      op_down:"Operativa: disminución",
+      op_keep:"Operativa: mantener"
+    };
+    return map[t] || t;
+  }
+  function fmtShort(v){
+    const n = Number(v||0);
+    if(isNaN(n)) return String(v||"");
+    if(Math.abs(n) < 10_000) return n.toLocaleString("en-US");
+    return fmtMoney(Math.round(n));
+  }
+
+  // ===== Actions =====
+  $("btnStart").onclick = () => {
+    state.meta.running = true;
+    save(); broadcast("STATE", state);
+    toast("Simulador iniciado.");
+    renderAll();
+  };
+
+  $("btnStop").onclick = () => {
+    // create a "cut": increment cut, compute results, persist snapshot idea (simplified)
+    state.meta.running = false;
+    state.meta.cut += 1;
+
+    // (demo) compute results for new cut based on decisions
+    computeResults();
+
+    save(); broadcast("STATE", state);
+    toast("STOP → Corte ejecutado (demo). Resultados actualizados.");
+    renderAll();
+  };
+
+  $("btnReset").onclick = () => {
+    state = structuredClone(DEFAULT);
+    save(); broadcast("STATE", state);
+    toast("Simulación reiniciada.");
+    renderAll();
+  };
+
+  $("btnExport").onclick = () => {
+    // export current tab as CSV
+    const rows = tabRows(activeTab);
+    const header = ["Variable", ...state.teams, "Cut", "Tab"].join(",");
+    const lines = [header];
+    for(const r of rows){
+      const parts = [csv(r)];
+      for(const t of state.teams){
+        const v = state.results[t]?.[activeTab]?.[r];
+        parts.push(csv(r.includes("(0..1)") || r.includes("(%)") ? (Number(v)||0).toFixed(3) : Math.round(Number(v)||0)));
+      }
+      parts.push(csv(state.meta.cut));
+      parts.push(csv(activeTab));
+      lines.push(parts.join(","));
+    }
+    const blob = new Blob([lines.join("\n")], {type:"text/csv;charset=utf-8"});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `simulador_demo_cut${state.meta.cut}_${activeTab}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast("CSV descargado (abre en Excel).");
+  };
+
+  function csv(x){
+    const s = String(x ?? "");
+    if(/[,"\n]/.test(s)) return `"${s.replaceAll('"','""')}"`;
+    return s;
+  }
+
+  // Tabs
+  $("tabs").onclick = (e) => {
+    const t = e.target.closest(".tab");
+    if(!t) return;
+    document.querySelectorAll(".tab").forEach(x => x.classList.remove("active"));
+    t.classList.add("active");
+    activeTab = t.dataset.tab;
+    renderTable();
+  };
+
+  // Participant login
+  $("btnLogin").onclick = () => {
+    const team = $("pTeam").value;
+    const name = $("pName").value.trim();
+    const key = $("pKey").value.trim();
+    if(!name){ toast("Escribe tu nombre."); return; }
+    if(key !== "demo"){ toast("Clave inválida (usa: demo)."); return; }
+    participant = {team, name};
+    toast("Sesión iniciada: " + name + " (" + team + ")");
+    renderParticipant();
+    renderAll();
+  };
+
+  $("btnLogout").onclick = () => {
+    participant = null;
+    toast("Sesión cerrada.");
+    renderParticipant();
+    renderAll();
+  };
+
+  // Show/hide destination
+  $("pType").onchange = () => {
+    $("destWrap").style.display = ($("pType").value === "migracion") ? "block" : "none";
+  };
+
+  // Send decision
+  $("btnSend").onclick = () => {
+    if(!participant){ toast("Inicia sesión primero."); return; }
+    const team = participant.team;
+    const member = participant.name;
+    const lineId = $("pLine").value;
+    const slot = Number($("pSlot").value);
+    const type = $("pType").value;
+    const value = $("pValue").value.trim();
+    const note = $("pNote").value.trim();
+    const destId = (type === "migracion") ? $("pDest").value : null;
+
+    if(!value){ toast("Ingresa un valor."); return; }
+    if(type === "migracion" && !destId){ toast("Selecciona destino."); return; }
+
+    // Ensure structures
+    state.decisions[team] = state.decisions[team] || {};
+    state.decisions[team][lineId] = state.decisions[team][lineId] || {};
+
+    // Conflict detection (append-only)
+    const incoming = {type, value, destId};
+    const conf = detectConflicts(team, lineId, slot, incoming);
+    if(conf){
+      const lineName = state.lines.find(l => l.id === lineId)?.name || lineId;
+      state.conflicts.push({
+        ts: now(),
+        team, member,
+        lineId, lineName, slot,
+        reason: "Conflicto: misma línea y slot con datos diferentes",
+        existing: conf.existing,
+        incoming: incoming
+      });
+    }
+
+    // Save decision (overwrite slot)
+    const d = {
+      ts: now(),
+      team, member,
+      lineId,
+      lineName: state.lines.find(l => l.id === lineId)?.name || lineId,
+      slot,
+      type,
+      value,
+      destId,
+      note
+    };
+    state.decisions[team][lineId][String(slot)] = d;
+
+    // Append log
+    state.log.push({
+      ts: d.ts,
+      action: "CREATE/UPDATE",
+      team, member,
+      lineId, lineName: d.lineName,
+      slot, type, value, destId, note
+    });
+
+    save();
+    broadcast("STATE", state);
+
+    toast("Decisión registrada (y sincronizada).");
+    $("pNote").value = "";
+    renderAll();
+    renderParticipantLogs();
+  };
+
+  // Recompute initial results
+  computeResults();
+  renderAll();
+})();
+</script>
+</body>
+</html>
